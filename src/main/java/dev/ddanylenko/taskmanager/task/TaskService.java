@@ -12,26 +12,26 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TaskService {
 
+    private static AtomicLong counter = new AtomicLong(1);
     private static final Logger log = LoggerFactory.getLogger(TaskService.class);
+    private final TaskMapper taskMapper;
 
-    Map<Long, Task> tasks = Map.of(
-            1L, new Task(1L, 1L, 3L, TaskStatus.CREATED, LocalDateTime.now(), LocalDateTime.now().plusDays(15), TaskPriority.LOW),
-            2L, new Task(2L, 2L, 4L, TaskStatus.DONE, LocalDateTime.now().minusDays(10), LocalDateTime.now().minusDays(1), TaskPriority.HIGH),
-            3L, new Task(3L, 1L, 3L, TaskStatus.IN_PROGRESS, LocalDateTime.now().minusDays(20), LocalDateTime.now().plusDays(5), TaskPriority.MEDIUM),
-            4L, new Task(4L, 2L, 4L, TaskStatus.IN_PROGRESS, LocalDateTime.now().minusDays(5), LocalDateTime.now().plusDays(5), TaskPriority.HIGH),
-            5L, new Task(5L, 2L, 5L, TaskStatus.IN_PROGRESS, LocalDateTime.now().minusDays(7), LocalDateTime.now().plusDays(15), TaskPriority.LOW));
+    Map<Long, Task> tasks = new HashMap<>();
+
+    public TaskService(TaskMapper taskMapper) {
+        this.taskMapper = taskMapper;
+    }
 
     public Task getTaskById(Long id) {
-        Task task = tasks.get(id);
-        if(task == null) {
-            throw new NoSuchElementException("Task with id= " + id + " not found");
-        }
+        checkId(id);
         log.info("Task found with id={}",id);
-        return task;
+        return tasks.get(id);
     }
 
     public List<Task> getAllTasks() {
@@ -39,10 +39,61 @@ public class TaskService {
         return tasks.values().stream().toList();
     }
 
-    public Task createTask(Task task) {
+    public Task createTask(TaskDTO taskDTO) {
+        Task task = taskMapper.TaskDtoToRecord(taskDTO);
+        log.info("Creating new task={}", task);
+        if(task.id() != null || task.taskStatus() != null){
+            throw new IllegalArgumentException("Id or task status should be null!");
+        }
+        if(!task.deadline().isAfter(task.createDate())){
+            throw new IllegalArgumentException("Deadline should be after crate date!");
+        }
+        Task taskToSave = new Task(
+                counter.getAndIncrement(),
+                task.creatorId(),
+                task.assignedUserId(),
+                TaskStatus.CREATED,
+                task.createDate(),
+                task.deadline(),
+                task.taskPriority()
+        );
+        log.info("Saved task={}", taskToSave);
+        tasks.put(taskToSave.id(), taskToSave);
+        return taskToSave;
     }
 
-    public Task updatedTask(Long id) {
-        return null;
+    public Task updatedTask(Long id, Task task) {
+        log.info("Updating task with id={}", id);
+        TaskStatus status = task.taskStatus();
+        if(task.id() != null){
+            throw new IllegalArgumentException("Id or task status should be null!");
+        }
+        if(tasks.get(id).taskStatus().equals(TaskStatus.DONE)){
+            status = TaskStatus.IN_PROGRESS;
+        }
+        checkId(id);
+        Task toUpdate = new Task(
+                id,
+                task.creatorId(),
+                task.assignedUserId(),
+                status,
+                task.createDate(),
+                task.deadline(),
+                task.taskPriority()
+        );
+        tasks.put(id, toUpdate);
+        return toUpdate;
+    }
+
+    public void deleteTask(Long id) {
+        log.info("Deleting task with id={}", id);
+        checkId(id);
+        tasks.remove(id);
+    }
+
+    private void checkId(Long id){
+        if(!tasks.containsKey(id)) {
+            throw new NoSuchElementException("Task with id= " + id + " not found!");
+        }
     }
 }

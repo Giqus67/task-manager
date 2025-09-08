@@ -41,7 +41,7 @@ public class TaskController {
     }
 
     @PostMapping()
-    public ResponseEntity<Task> createTask(@RequestBody Task task){
+    public ResponseEntity<Task> createTask(@RequestBody TaskDTO task){
         log.info("Called method createTask={}", task);
         try{
             Task createdTask = taskService.createTask(task);
@@ -52,10 +52,10 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(@PathVariable("id") Long id){
+    public ResponseEntity<Task> updateTask(@PathVariable("id") Long id, @RequestBody Task task){
         log.info("Called method updateTask with id={}", id);
         try {
-            Task updatedTask = taskService.updatedTask(id);
+            Task updatedTask = taskService.updatedTask(id, task);
             return ResponseEntity.status(HttpStatus.OK).body(updatedTask);
         }catch (NoSuchElementException e){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
@@ -63,4 +63,13 @@ public class TaskController {
     }
 
     @DeleteMapping("/{id}")
+    public ResponseEntity<Task> deleteTask(@PathVariable("id") Long id){
+        log.info("Called method deleteTask with id={}", id);
+        try {
+            taskService.deleteTask(id);
+            return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }catch (NoSuchElementException e){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+    }
 }
