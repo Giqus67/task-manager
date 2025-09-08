@@ -41,10 +41,10 @@ public class TaskController {
     }
 
     @PostMapping()
-    public ResponseEntity<Task> createTask(@RequestBody TaskDTO task){
+    public ResponseEntity<TaskEntity> createTask(@RequestBody TaskDTO task){
         log.info("Called method createTask={}", task);
         try{
-            Task createdTask = taskService.createTask(task);
+            TaskEntity createdTask = taskService.createTask(task);
             return ResponseEntity.status(HttpStatus.CREATED).body(createdTask);
         }catch (IllegalArgumentException e){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
@@ -52,10 +52,10 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(@PathVariable("id") Long id, @RequestBody Task task){
+    public ResponseEntity<TaskEntity> updateTask(@PathVariable("id") Long id, @RequestBody Task task){
         log.info("Called method updateTask with id={}", id);
         try {
-            Task updatedTask = taskService.updatedTask(id, task);
+            TaskEntity updatedTask = taskService.updatedTask(id, task);
             return ResponseEntity.status(HttpStatus.OK).body(updatedTask);
         }catch (NoSuchElementException e){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
@@ -68,6 +68,17 @@ public class TaskController {
         try {
             taskService.deleteTask(id);
             return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        }catch (NoSuchElementException e){
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+    }
+
+    @PostMapping("/{id}/start")
+    public ResponseEntity<TaskEntity> startTask(@PathVariable("id") Long id){
+        log.info("Called method start task with id={}", id);
+        try{
+            taskService.startTask(id);
+            return ResponseEntity.status(HttpStatus.OK).build();
         }catch (NoSuchElementException e){
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }

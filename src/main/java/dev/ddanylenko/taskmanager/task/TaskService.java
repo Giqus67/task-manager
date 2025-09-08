@@ -3,6 +3,7 @@ package dev.ddanylenko.taskmanager.task;
 
 import dev.ddanylenko.taskmanager.task.enums.TaskPriority;
 import dev.ddanylenko.taskmanager.task.enums.TaskStatus;
+import org.hibernate.jdbc.TooManyRowsAffectedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,31 +16,35 @@ import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static java.rmi.server.LogStream.log;
+
 @Service
 public class TaskService {
 
     private static AtomicLong counter = new AtomicLong(1);
     private static final Logger log = LoggerFactory.getLogger(TaskService.class);
     private final TaskMapper taskMapper;
+    private final TaskRepository taskRepository;
 
-    Map<Long, Task> tasks = new HashMap<>();
-
-    public TaskService(TaskMapper taskMapper) {
+    public TaskService(TaskMapper taskMapper, TaskRepository taskRepository) {
         this.taskMapper = taskMapper;
+        this.taskRepository = taskRepository;
     }
 
     public Task getTaskById(Long id) {
         checkId(id);
         log.info("Task found with id={}",id);
-        return tasks.get(id);
+        Task task = taskMapper.EntityToRecord(checkId(id));
+        return task;
     }
 
     public List<Task> getAllTasks() {
-        log.info("Getting all tasks={} ", tasks.values());
-        return tasks.values().stream().toList();
+        log.info("Getting all tasks");
+        List<TaskEntity> listOfEntities = taskRepository.findAll();
+        return listOfEntities.stream().map(taskMapper::EntityToRecord).toList();
     }
 
-    public Task createTask(TaskDTO taskDTO) {
+    public TaskEntity createTask(TaskDTO taskDTO) {
         Task task = taskMapper.TaskDtoToRecord(taskDTO);
         log.info("Creating new task={}", task);
         if(task.id() != null || task.taskStatus() != null){
@@ -48,52 +53,53 @@ public class TaskService {
         if(!task.deadline().isAfter(task.createDate())){
             throw new IllegalArgumentException("Deadline should be after crate date!");
         }
-        Task taskToSave = new Task(
-                counter.getAndIncrement(),
-                task.creatorId(),
-                task.assignedUserId(),
-                TaskStatus.CREATED,
-                task.createDate(),
-                task.deadline(),
-                task.taskPriority()
-        );
-        log.info("Saved task={}", taskToSave);
-        tasks.put(taskToSave.id(), taskToSave);
+        TaskEntity taskToSave = taskMapper.TaskDtoToEntity(taskDTO);
+        taskToSave.setTaskStatus(TaskStatus.CREATED);
+        log.info("Saved task={}", taskToSave.toString());
+        taskRepository.save(taskToSave);
         return taskToSave;
     }
 
-    public Task updatedTask(Long id, Task task) {
+    public TaskEntity updatedTask(Long id, Task task) {
         log.info("Updating task with id={}", id);
         TaskStatus status = task.taskStatus();
         if(task.id() != null){
-            throw new IllegalArgumentException("Id or task status should be null!");
+            throw new IllegalArgumentException("Id should be null!");
         }
-        if(tasks.get(id).taskStatus().equals(TaskStatus.DONE)){
+        if(checkId(id).getTaskStatus().equals(TaskStatus.DONE)){
             status = TaskStatus.IN_PROGRESS;
         }
-        checkId(id);
-        Task toUpdate = new Task(
-                id,
-                task.creatorId(),
-                task.assignedUserId(),
-                status,
-                task.createDate(),
-                task.deadline(),
-                task.taskPriority()
-        );
-        tasks.put(id, toUpdate);
+        TaskEntity toUpdate = taskMapper.RecordToEntity(task);
+        toUpdate.setId(id);
+        toUpdate.setTaskStatus(status);
+        taskRepository.save(toUpdate);
         return toUpdate;
     }
 
     public void deleteTask(Long id) {
         log.info("Deleting task with id={}", id);
         checkId(id);
-        tasks.remove(id);
+        taskRepository.deleteById(id);
     }
 
-    private void checkId(Long id){
-        if(!tasks.containsKey(id)) {
-            throw new NoSuchElementException("Task with id= " + id + " not found!");
+    public TaskEntity startTask(Long id) {
+        log.info("Changing status to task with id={}", id);
+        TaskEntity task = checkId(id);
+        if(task.getAssignedUserId() == null){
+            throw new IllegalArgumentException("Assigned user id is null!");
         }
+        List<TaskEntity> taskEntities = taskRepository.findUserTasksByStatus(task.getAssignedUserId(), TaskStatus.IN_PROGRESS);
+        if(taskEntities.size() > 4){
+            log.info("Too many rows! User can complete only five task in one time ! Expected={}, but comes={} ", 4, taskEntities.size());
+            throw new TooManyRowsAffectedException("Too many rows! User can complete only five task in one time !", 4, taskEntities.size());
+        }
+        task.setTaskStatus(TaskStatus.IN_PROGRESS);
+        taskRepository.save(task);
+        return task;
     }
+
+    private TaskEntity checkId(Long id){
+        return taskRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Task with id= " + id + " not found!"));
+    }
+
 }
