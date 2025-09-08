@@ -18,14 +18,14 @@ public class TaskEntity {
     @Column(name = "creatorId", nullable = false)
     private Long creatorId;
 
-    @Column(name = "assignedUserId", nullable = false)
+    @Column(name = "assignedUserId")
     private Long assignedUserId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "taskStatus", nullable = false)
+    @Column(name = "taskStatus")
     private TaskStatus taskStatus;
 
-    @Column(name = "createDate", nullable = false)
+    @Column(name = "createDate")
     private LocalDateTime createDate;
 
     @Column(name = "deadline", nullable = false)
@@ -35,10 +35,13 @@ public class TaskEntity {
     @Column(name = "taskPriority", nullable = false)
     private TaskPriority taskPriority;
 
+    @Column(name = "doneDateTime")
+    LocalDateTime doneDateTime;
     public TaskEntity() {
     }
 
-    public TaskEntity(Long id, Long creatorId, Long assignedUserId, TaskStatus taskStatus, LocalDateTime createDate, LocalDateTime deadline, TaskPriority taskPriority) {
+    public TaskEntity(Long id, Long creatorId, Long assignedUserId, TaskStatus taskStatus,
+                      LocalDateTime createDate, LocalDateTime deadline, TaskPriority taskPriority, LocalDateTime doneDateTime) {
         this.id = id;
         this.creatorId = creatorId;
         this.assignedUserId = assignedUserId;
@@ -46,6 +49,12 @@ public class TaskEntity {
         this.createDate = createDate;
         this.deadline = deadline;
         this.taskPriority = taskPriority;
+        this.doneDateTime = doneDateTime;
+    }
+
+
+    public LocalDateTime getDoneDateTime() {
+        return doneDateTime;
     }
 
     public void setId(Long id) {
@@ -104,6 +113,10 @@ public class TaskEntity {
         return taskPriority;
     }
 
+    public void setDoneDateTime(LocalDateTime doneDateTime) {
+        this.doneDateTime = doneDateTime;
+    }
+
     @Override
     public String toString() {
         return "TaskEntity{" +
@@ -114,6 +127,7 @@ public class TaskEntity {
                 ", createDate=" + createDate +
                 ", deadline=" + deadline +
                 ", taskPriority=" + taskPriority +
+                ", doneDateTime=" + doneDateTime +
                 '}';
     }
 }

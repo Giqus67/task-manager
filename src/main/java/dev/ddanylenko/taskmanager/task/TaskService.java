@@ -1,27 +1,19 @@
 package dev.ddanylenko.taskmanager.task;
 
 
-import dev.ddanylenko.taskmanager.task.enums.TaskPriority;
 import dev.ddanylenko.taskmanager.task.enums.TaskStatus;
+import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.jdbc.TooManyRowsAffectedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicLong;
 
-import static java.rmi.server.LogStream.log;
 
 @Service
 public class TaskService {
-
-    private static AtomicLong counter = new AtomicLong(1);
     private static final Logger log = LoggerFactory.getLogger(TaskService.class);
     private final TaskMapper taskMapper;
     private final TaskRepository taskRepository;
@@ -51,7 +43,7 @@ public class TaskService {
             throw new IllegalArgumentException("Id or task status should be null!");
         }
         if(!task.deadline().isAfter(task.createDate())){
-            throw new IllegalArgumentException("Deadline should be after crate date!");
+            throw new IllegalStateException("Deadline should be after crate date!");
         }
         TaskEntity taskToSave = taskMapper.TaskDtoToEntity(taskDTO);
         taskToSave.setTaskStatus(TaskStatus.CREATED);
@@ -97,9 +89,19 @@ public class TaskService {
         taskRepository.save(task);
         return task;
     }
+    public TaskEntity completeTask(Long id) {
+        TaskEntity task = checkId(id);
+        if(task.getAssignedUserId() == null || task.getDeadline() == null){
+            throw new IllegalArgumentException("Assigned user id or deadline is null!");
+        }
+        task.setDoneDateTime(LocalDateTime.now());
+        task.setTaskStatus(TaskStatus.DONE);
+        taskRepository.save(task);
+        return task;
+    }
 
     private TaskEntity checkId(Long id){
-        return taskRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Task with id= " + id + " not found!"));
+        return taskRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Task with id= " + id + " not found!"));
     }
 
 }

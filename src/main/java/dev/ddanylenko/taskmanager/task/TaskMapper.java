@@ -14,6 +14,7 @@ public class TaskMapper {
                 taskDTO.getTaskStatus(),
                 taskDTO.getCreateDate(),
                 taskDTO.getDeadline(),
+                taskDTO.getDoneDateTime(),
                 taskDTO.getTaskPriority()
         );
     }
@@ -25,7 +26,8 @@ public class TaskMapper {
                 task.taskStatus(),
                 task.createDate(),
                 task.deadline(),
-                task.taskPriority());
+                task.taskPriority(),
+                task.doneDateTime());
     }
 
     public Task EntityToRecord(TaskEntity taskEntity){
@@ -36,6 +38,7 @@ public class TaskMapper {
                 taskEntity.getTaskStatus(),
                 taskEntity.getCreateDate(),
                 taskEntity.getDeadline(),
+                taskEntity.getDoneDateTime(),
                 taskEntity.getTaskPriority());
     }
 
@@ -47,7 +50,8 @@ public class TaskMapper {
                 taskDTO.getTaskStatus(),
                 taskDTO.getCreateDate(),
                 taskDTO.getDeadline(),
-                taskDTO.getTaskPriority()
+                taskDTO.getTaskPriority(),
+                taskDTO.getDoneDateTime()
         );
     }
 
