@@ -1,6 +1,5 @@
 package dev.ddanylenko.taskmanager.task;
 
-import org.apache.catalina.User;
 import org.springframework.stereotype.Component;
 
 @Component

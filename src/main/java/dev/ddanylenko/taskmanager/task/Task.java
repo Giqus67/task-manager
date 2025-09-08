@@ -1,6 +1,5 @@
 package dev.ddanylenko.taskmanager.task;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import dev.ddanylenko.taskmanager.task.enums.TaskPriority;
 import dev.ddanylenko.taskmanager.task.enums.TaskStatus;
 import jakarta.validation.constraints.Future;

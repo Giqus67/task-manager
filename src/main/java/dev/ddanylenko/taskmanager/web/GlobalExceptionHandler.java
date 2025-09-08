@@ -4,16 +4,11 @@ import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.jdbc.TooManyRowsAffectedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.context.request.WebRequest;
 
-import java.net.http.HttpResponse;
 import java.time.LocalDateTime;
 import java.util.NoSuchElementException;
 

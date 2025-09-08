@@ -1,15 +1,15 @@
 package dev.ddanylenko.taskmanager.task;
 
+import dev.ddanylenko.taskmanager.task.enums.TaskPriority;
+import dev.ddanylenko.taskmanager.task.enums.TaskStatus;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/tasks")
@@ -31,9 +31,17 @@ public class TaskController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Task>> getAllTasks(){
+    public ResponseEntity<List<Task>> getAllByFilter(
+           @RequestParam(name = "creatorId", required = false) Long creatorId,
+           @RequestParam(name = "assignmentUserId", required = false) Long assignmentUserId,
+           @RequestParam(name = "status", required = false) TaskStatus status,
+           @RequestParam(name = "taskPriority", required = false) TaskPriority taskPriority,
+           @RequestParam(name = "pageSize", required = false) Integer pageSize,
+           @RequestParam(name = "pageNum", required = false) Integer pageNum
+    ){
         log.info("Called method getAllTasks");
-        List<Task> taskList = taskService.getAllTasks();
+        TaskSearchFilter taskSearchFilter = new TaskSearchFilter(creatorId, assignmentUserId, status, taskPriority, pageSize, pageNum);
+        List<Task> taskList = taskService.getAllByFilter(taskSearchFilter);
         return ResponseEntity.status(200).body(taskList);
     }
 

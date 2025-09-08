@@ -1,11 +1,14 @@
 package dev.ddanylenko.taskmanager.task;
 
 
+import dev.ddanylenko.taskmanager.task.enums.TaskPriority;
 import dev.ddanylenko.taskmanager.task.enums.TaskStatus;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.jdbc.TooManyRowsAffectedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -30,9 +33,12 @@ public class TaskService {
         return task;
     }
 
-    public List<Task> getAllTasks() {
-        log.info("Getting all tasks");
-        List<TaskEntity> listOfEntities = taskRepository.findAll();
+    public List<Task> getAllByFilter(TaskSearchFilter filter) {
+        log.info("Getting all tasks by filter");
+        int pageSize = filter.pageSize() != null ? filter.pageSize() : 10;
+        int pageNumber = filter.pageNum() != null ? filter.pageNum() : 0;
+        Pageable pageable = PageRequest.ofSize(pageSize).withPage(pageNumber);
+        List<TaskEntity> listOfEntities = taskRepository.searchAllByFilter(filter.creatorId(), filter.assignmentUserId(), filter.status(), filter.taskPriority(), pageable);
         return listOfEntities.stream().map(taskMapper::EntityToRecord).toList();
     }
 
